@@ -1,0 +1,15 @@
+name: oficina-os-production
+services:
+  app:
+    build:
+      context: ..
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?configure o MySQL de produção}
+      SESSION_SECRET: ${SESSION_SECRET:?configure o segredo de sessão}
+      APP_ORIGIN: ${APP_ORIGIN:?configure a origem HTTPS pública}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+    ports:
+      - '127.0.0.1:${PORT:-3000}:3000'
+    restart: unless-stopped

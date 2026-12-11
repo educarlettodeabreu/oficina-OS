@@ -1,0 +1,61 @@
+name: Integração contínua
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Preparar MySQL isolado
+        run: |
+          node infra/setup-env.mjs
+          docker compose up -d --wait db
+          npm run db:generate
+          npm run db:migrate
+          npm run db:seed
+      - name: Lint, tipos e build
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+      - name: Testes unitários e de integração
+        run: |
+          npm test
+          npm run test:integration
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Testes end-to-end
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-playwright
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Encerrar serviços do CI
+        if: always()
+        run: docker compose down -v
+
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar imagem de produção
+        run: docker build --tag oficina-os:ci .
