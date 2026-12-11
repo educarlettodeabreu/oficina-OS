@@ -98,4 +98,10 @@ Crie um Web Service do tipo Docker apontando para o Dockerfile raiz, configure o
 
 ## Escopo operacional
 
-Pagamentos são registros de transações realizadas fora do sistema. A aplicação trabalha com uma empresa por instalação. Os perfis iniciais têm permissões predefinidas. Configure retenção, acesso e rotinas de backup conforme as necessidades da operação e o tratamento dos dados pessoais.
+Pagamentos são registros de transações realizadas fora do sistema. A aplicação trabalha com uma empresa por instalação. Os perfis iniciais têm permissões predefinidas. O rate limiting usa contadores por processo e a configuração padrão executa uma instância web. Configure retenção, acesso e rotinas de backup conforme as necessidades da operação e o tratamento dos dados pessoais.
+
+## Validação da entrega
+
+A suíte executou 18 testes unitários e de componentes, 13 testes de integração com MySQL 8.4 e 3 cenários Playwright em Chromium. Foram verificados o build, lint, tipos, formatação, migrations, seed idempotente, startup, health check, Swagger, PDF, CSV e cookies de produção. A auditoria npm retornou zero vulnerabilidades conhecidas.
+
+Os arquivos Compose passaram na validação de configuração. A execução completa do Compose e a construção da imagem final ficaram pendentes neste ambiente. O armazenamento do Docker retornou `ENOSPC` ao provisionar o segundo contêiner MySQL para validar o Compose, enquanto o MySQL utilizado pelos testes já estava em execução. A configuração para MySQL externo e Render é fornecida para execução no ambiente de destino.

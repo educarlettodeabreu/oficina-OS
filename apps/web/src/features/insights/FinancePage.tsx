@@ -3,7 +3,7 @@ import { paymentMethods as methods } from '@ordem/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CreditCard, Download, Plus, Search } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 import {
@@ -65,11 +65,11 @@ function PaymentModal({
   const [search, setSearch] = useState('')
   const debounced = useDebounce(search)
   const session = useRef<{ payload: string; key: string } | null>(null)
-  const { register, handleSubmit, formState, watch, setError } = useForm<FormValues>({
+  const { control, register, handleSubmit, formState, setError } = useForm<FormValues>({
     resolver: zodResolver(paymentForm),
     defaultValues: { orderId: initialOrderId ?? '', amount: '', method: 'PIX', paidAt: '', notes: '' },
   })
-  const orderId = watch('orderId')
+  const orderId = useWatch({ control, name: 'orderId' })
   const orders = useQuery({
     queryKey: ['/orders', 'payables', debounced],
     queryFn: ({ signal }) =>
@@ -156,17 +156,27 @@ function PaymentModal({
               : undefined
           }
         >
-          <select id="payment-order" className="control" {...register('orderId')}>
-            <option value="">{orders.isPending ? 'Carregando ordens…' : 'Selecione uma ordem'}</option>
-            {initialOrderId && !choices.some((order) => order.id === initialOrderId) && (
-              <option value={initialOrderId}>Ordem selecionada</option>
+          <Controller
+            control={control}
+            name="orderId"
+            render={({ field }) => (
+              <select id="payment-order" className="control" {...field}>
+                <option value="">
+                  {orders.isPending ? 'Carregando ordens…' : 'Selecione uma ordem'}
+                </option>
+                {field.value && !choices.some((order) => order.id === field.value) && (
+                  <option key={field.value} value={field.value}>
+                    Ordem selecionada
+                  </option>
+                )}
+                {choices.map((order) => (
+                  <option key={order.id} value={order.id}>
+                    {orderNumber(order.number)} · {order.customer.name}
+                  </option>
+                ))}
+              </select>
             )}
-            {choices.map((order) => (
-              <option key={order.id} value={order.id}>
-                {orderNumber(order.number)} · {order.customer.name}
-              </option>
-            ))}
-          </select>
+          />
           <ErrorNotice error={orders.error ?? selected.error} />
         </FormField>
         <div className="insight-field-grid">
@@ -214,7 +224,7 @@ function PaymentModal({
           <Button
             type="submit"
             variant="primary"
-            disabled={submit.isPending || selected.isFetching || Boolean(ineligible)}
+            disabled={submit.isPending || !selected.data || selected.isFetching || Boolean(ineligible)}
           >
             {submit.isPending ? 'Registrando…' : 'Registrar pagamento'}
           </Button>
