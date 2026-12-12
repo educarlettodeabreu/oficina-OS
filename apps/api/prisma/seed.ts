@@ -52,8 +52,8 @@ const rolePermissions = {
 type RoleName = keyof typeof rolePermissions
 
 function validatePassword(password: string | undefined, variable: string): string {
-  if (!password || password.length < 12 || Buffer.byteLength(password, 'utf8') > 72) {
-    throw new Error(`${variable} deve ter pelo menos 12 caracteres e até 72 bytes.`)
+  if (!password || password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+    throw new Error(`${variable} deve ter pelo menos 8 caracteres e até 72 bytes.`)
   }
 
   return password

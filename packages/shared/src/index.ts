@@ -1,3 +1,5 @@
+export const MIN_PASSWORD_LENGTH = 8
+
 export const roles = ['ADMIN', 'ATTENDANT', 'TECHNICIAN'] as const
 export type RoleName = (typeof roles)[number]
 

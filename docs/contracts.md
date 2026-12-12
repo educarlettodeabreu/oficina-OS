@@ -25,7 +25,7 @@ API de mesma origem em `/api/v1`. JSON de sucesso `{ data: T }`. Listagens `{ da
 
 ## Sessões e administração
 
-- GET /auth/session (200 público) {data:{user:null|{id,name,email,role,permissions,active},csrfToken}}. POST /auth/login {email,password} => mesmo formato, com token regenerado. POST /auth/logout => 204. PATCH /auth/password {currentPassword,newPassword}. Toda escrita requer cabeçalho X-CSRF-Token desde o login.
+- GET /auth/session (200 público) {data:{user:null|{id,name,email,role,permissions,active},csrfToken}}. POST /auth/login {email,password} => mesmo formato, com token regenerado. POST /auth/logout => 204. PATCH /auth/password {currentPassword,newPassword}. Senhas novas têm no mínimo 8 caracteres e no máximo 72 bytes, em qualquer perfil. Toda escrita requer cabeçalho X-CSRF-Token desde o login.
 - /users GET/POST; /users/:id GET/PATCH {name,email,role,active,password? novo no POST}. /users/technicians GET para seletor de técnicos ativos. /settings GET sessão autenticada e PATCH admin. /audit GET admin. /health GET.
 - Perfis operacionais: admin e atendente leem clientes/equipamentos e alteram; atendente consulta serviços e pagamentos. Admin gerencia serviços/categorias/usuários/configurações, registra pagamentos e vê relatórios financeiros. Técnico lê somente ordens próprias, pode registrar diagnóstico, observações, execução de itens existentes e avançar nas etapas técnicas permitidas. Técnico não recebe valores.
 

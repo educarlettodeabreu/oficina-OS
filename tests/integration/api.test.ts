@@ -147,14 +147,28 @@ describe('sessões e controle de acesso', () => {
   })
 
   it('gera nova sessão ao trocar senha e revoga acessos quando a conta é desativada', async () => {
-    const account = { email: `user-${fixtureSuffix()}@example.test`, password: fixturePassword() }
+    const account = {
+      email: `user-${fixtureSuffix()}@example.test`,
+      password: fixturePassword().slice(0, 8),
+    }
+    await write(admin, 'post', '/users')
+      .send({
+        name: 'Conta de teste',
+        role: 'ATTENDANT',
+        ...account,
+        password: account.password.slice(0, 7),
+      })
+      .expect(400)
     const created = await write(admin, 'post', '/users')
       .send({ name: 'Conta de teste', role: 'ATTENDANT', ...account })
       .expect(201)
     expect(created.body.data).not.toHaveProperty('passwordHash')
     const first = await signIn(account)
     const second = await signIn(account)
-    const newPassword = fixturePassword()
+    const newPassword = fixturePassword().slice(0, 8)
+    await write(first, 'patch', '/auth/password')
+      .send({ currentPassword: account.password, newPassword: newPassword.slice(0, 7) })
+      .expect(400)
     await write(first, 'patch', '/auth/password')
       .send({ currentPassword: account.password, newPassword })
       .expect(200)

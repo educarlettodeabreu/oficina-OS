@@ -3,7 +3,7 @@ import { KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { roleLabels } from '@ordem/shared'
+import { MIN_PASSWORD_LENGTH, roleLabels } from '@ordem/shared'
 import { Button, ErrorNotice, FormField, PageHeader, Section, Toast } from '../../components/ui'
 import { useAuth, useSessionActions } from '../auth/auth'
 import { passwordField } from './forms'
@@ -94,7 +94,7 @@ export default function ProfilePage() {
                   label="Nova senha"
                   name="new-password"
                   error={errors.newPassword?.message}
-                  hint="Mínimo de 12 caracteres."
+                  hint={`Mínimo de ${MIN_PASSWORD_LENGTH} caracteres.`}
                 >
                   <input
                     id="new-password"

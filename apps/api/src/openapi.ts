@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { orderStatuses, paymentMethods, priorities, roles } from '@ordem/shared'
+import { MIN_PASSWORD_LENGTH, orderStatuses, paymentMethods, priorities, roles } from '@ordem/shared'
 import { Router } from 'express'
 
 const identifier = { type: 'string', minLength: 1 }
@@ -89,12 +89,16 @@ const payload = {
     { amount: money, method, paidAt: instant, notes: nullText, idempotencyKey: identifier },
     ['amount', 'method', 'idempotencyKey'],
   ),
-  user: fields({ name: text, email, role, active: flag, password: { ...credential, minLength: 12 } }, [
-    'name',
-    'email',
-    'role',
-    'password',
-  ]),
+  user: fields(
+    {
+      name: text,
+      email,
+      role,
+      active: flag,
+      password: { ...credential, minLength: MIN_PASSWORD_LENGTH },
+    },
+    ['name', 'email', 'role', 'password'],
+  ),
   userUpdate: fields({ name: text, email, role, active: flag }),
   settings: fields({
     name: text,
@@ -345,10 +349,13 @@ export const openApi = {
     },
     '/auth/password': {
       patch: operation('Sessão', 'Alterar senha', {
-        body: fields({ currentPassword: credential, newPassword: { ...credential, minLength: 12 } }, [
-          'currentPassword',
-          'newPassword',
-        ]),
+        body: fields(
+          {
+            currentPassword: credential,
+            newPassword: { ...credential, minLength: MIN_PASSWORD_LENGTH },
+          },
+          ['currentPassword', 'newPassword'],
+        ),
         response: result(authData),
       }),
     },

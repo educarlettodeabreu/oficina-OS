@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH } from '@ordem/shared'
 import { z } from 'zod'
 
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email())
@@ -7,7 +8,7 @@ export const existingPassword = boundedPassword
   .min(1)
   .refine(bcryptLength, 'A senha deve ter até 72 bytes.')
 export const newPassword = boundedPassword
-  .min(12, 'Use uma senha com pelo menos 12 caracteres.')
+  .min(MIN_PASSWORD_LENGTH, `Use uma senha com pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`)
   .refine(bcryptLength, 'A senha deve ter até 72 bytes.')
 
 export const loginSchema = z.strictObject({

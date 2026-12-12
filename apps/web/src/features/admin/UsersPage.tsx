@@ -4,7 +4,7 @@ import { ClipboardList, Pencil, Plus, ShieldCheck, UserRoundCheck, UserRoundX } 
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { roles, roleLabels, type SessionUser } from '@ordem/shared'
+import { MIN_PASSWORD_LENGTH, roles, roleLabels, type SessionUser } from '@ordem/shared'
 import { Collection, FilterSelect, SearchBox, useCollection } from '../../components/collection'
 import ConfirmAction from '../../components/ConfirmAction'
 import {
@@ -154,7 +154,7 @@ function UserForm({
                 label="Senha inicial"
                 name="user-password"
                 error={errors.password?.message}
-                hint="Mínimo de 12 caracteres."
+                hint={`Mínimo de ${MIN_PASSWORD_LENGTH} caracteres.`}
               >
                 <input
                   type="password"
