@@ -53,10 +53,23 @@ jobs:
 
           # Ambos os schemas pertencem apenas ao MySQL descartável deste runner.
           dump_ci oficina_test > "$tmp/original.sql"
-          mysql_ci -e 'CREATE DATABASE oficina_restore_test'
+          mysql_ci -e 'CREATE DATABASE oficina_restore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
           mysql_ci oficina_restore_test < "$tmp/original.sql"
           dump_ci oficina_restore_test > "$tmp/restaurado.sql"
-          cmp --silent "$tmp/original.sql" "$tmp/restaurado.sql"
+          # O contador AUTO_INCREMENT é metadado do servidor; ids gravados continuam comparados.
+          for lado in original restaurado; do
+            grep -a '^INSERT INTO ' "$tmp/$lado.sql" > "$tmp/$lado.rows"
+            grep -av '^INSERT INTO ' "$tmp/$lado.sql" | sed -E 's/ AUTO_INCREMENT=[0-9]+//g' > "$tmp/$lado.schema"
+          done
+          if ! cmp --silent "$tmp/original.rows" "$tmp/restaurado.rows"; then
+            echo 'O conteúdo restaurado não coincide com o original.' >&2
+            exit 1
+          fi
+          if ! cmp --silent "$tmp/original.schema" "$tmp/restaurado.schema"; then
+            echo 'As definições de schema não coincidem.' >&2
+            diff -u "$tmp/original.schema" "$tmp/restaurado.schema" | head -60 || true
+            exit 1
+          fi
           echo 'Schema e dados da base fictícia conferem após a restauração.'
       - uses: actions/upload-artifact@v4
         if: failure()
