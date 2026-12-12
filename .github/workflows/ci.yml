@@ -56,10 +56,10 @@ jobs:
           mysql_ci -e 'CREATE DATABASE oficina_restore_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
           mysql_ci oficina_restore_test < "$tmp/original.sql"
           dump_ci oficina_restore_test > "$tmp/restaurado.sql"
-          # O contador AUTO_INCREMENT é metadado do servidor; ids gravados continuam comparados.
+          # Mantém a comparação de ids e collation; normaliza só o contador e a forma do DDL.
           for lado in original restaurado; do
             grep -a '^INSERT INTO ' "$tmp/$lado.sql" > "$tmp/$lado.rows"
-            grep -av '^INSERT INTO ' "$tmp/$lado.sql" | sed -E 's/ AUTO_INCREMENT=[0-9]+//g' > "$tmp/$lado.schema"
+            grep -av '^INSERT INTO ' "$tmp/$lado.sql" | sed -E 's/ AUTO_INCREMENT=[0-9]+//g; s/ CHARACTER SET utf8mb4 COLLATE (utf8mb4_[a-z0-9_]+)/ COLLATE \1/g' > "$tmp/$lado.schema"
           done
           if ! cmp --silent "$tmp/original.rows" "$tmp/restaurado.rows"; then
             echo 'O conteúdo restaurado não coincide com o original.' >&2
@@ -70,6 +70,10 @@ jobs:
             diff -u "$tmp/original.schema" "$tmp/restaurado.schema" | head -60 || true
             exit 1
           fi
+          for schema in oficina_test oficina_restore_test; do
+            mysql_ci -B -N -e "SELECT TABLE_NAME, COLUMN_NAME, CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$schema' ORDER BY TABLE_NAME, ORDINAL_POSITION" > "$tmp/$schema.collations"
+          done
+          cmp "$tmp/oficina_test.collations" "$tmp/oficina_restore_test.collations"
           echo 'Schema e dados da base fictícia conferem após a restauração.'
       - uses: actions/upload-artifact@v4
         if: failure()
