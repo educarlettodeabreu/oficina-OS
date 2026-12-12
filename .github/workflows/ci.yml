@@ -39,6 +39,25 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Testes end-to-end
         run: npm run test:e2e
+      - name: Ensaiar restauração da base fictícia
+        run: |
+          set -eu
+          tmp="$(mktemp -d)"
+          trap 'rm -r "$tmp"' EXIT
+          mysql_ci() {
+            docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot "$@"' sh "$@"
+          }
+          dump_ci() {
+            docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --skip-comments --skip-dump-date --order-by-primary --no-tablespaces --set-gtid-purged=OFF "$1"' sh "$1"
+          }
+
+          # Ambos os schemas pertencem apenas ao MySQL descartável deste runner.
+          dump_ci oficina_test > "$tmp/original.sql"
+          mysql_ci -e 'CREATE DATABASE oficina_restore_test'
+          mysql_ci oficina_restore_test < "$tmp/original.sql"
+          dump_ci oficina_restore_test > "$tmp/restaurado.sql"
+          cmp --silent "$tmp/original.sql" "$tmp/restaurado.sql"
+          echo 'Schema e dados da base fictícia conferem após a restauração.'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
