@@ -16,7 +16,7 @@ A interface está em português brasileiro, com tema claro e escuro, valores em 
 | `tests`             | Vitest, React Testing Library, Supertest e Playwright                                              |
 | `.github/workflows` | Integração contínua e build de imagem                                                              |
 
-Veja os diagramas e as decisões do projeto em [Arquitetura](docs/arquitetura.md) e os formatos de requisição em [Contratos](docs/contracts.md).
+Veja os diagramas e as decisões do projeto em [Arquitetura](docs/arquitetura.md) e os formatos de requisição em [Contratos](docs/contracts.md). Use o [mapa de manutenção](docs/manutencao.md) para localizar login, rotas, ordens e relatórios no código.
 
 ## Executar com Docker
 

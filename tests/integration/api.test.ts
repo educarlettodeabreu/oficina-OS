@@ -403,3 +403,75 @@ describe('operações e pagamentos', () => {
       .expect(200)
   })
 })
+
+describe('conciliação financeira por data do evento', () => {
+  it('separa faturamento de recebimentos em três dias no fuso da oficina', async () => {
+    const serviceId = fixtures.service.id
+    const owner = await customer('Cliente fictício de conciliação')
+    const created = await order(owner.id, {
+      technicianId: fixtures.technician.id,
+      items: [{ serviceId, quantity: 1, unitPrice: '180.00' }],
+    })
+    expect(created.total).toBe('180.00')
+    const technician = await signIn(fixtures.technician)
+    await transition(technician, created.id, 'DIAGNOSIS')
+    await write(technician, 'patch', `/orders/${created.id}`)
+      .send({ diagnosis: 'Defeito simulado.' })
+      .expect(200)
+    await transition(technician, created.id, 'AWAITING_APPROVAL')
+    await transition(admin, created.id, 'APPROVED')
+    await transition(technician, created.id, 'IN_PROGRESS')
+    const path = `/orders/${created.id}`
+    const first = await write(admin, 'post', `${path}/payments`)
+      .send({ amount: '60.00', method: 'PIX', idempotencyKey: randomUUID() })
+      .expect(201)
+    const partial = await admin.agent.get(`${api}${path}`).expect(200)
+    expect(partial.body.data).toMatchObject({ paid: '60.00', pending: '120.00' })
+    await write(technician, 'patch', path)
+      .send({ executedItemIds: [partial.body.data.items[0].id] })
+      .expect(200)
+    await transition(technician, created.id, 'COMPLETED')
+    const second = await write(admin, 'post', `${path}/payments`)
+      .send({ amount: '120.00', method: 'DEBIT_CARD', idempotencyKey: randomUUID() })
+      .expect(201)
+    const paid = await admin.agent.get(`${api}${path}`).expect(200)
+    expect(paid.body.data).toMatchObject({
+      total: '180.00',
+      paid: '180.00',
+      pending: '0.00',
+      financialStatus: 'PAID',
+    })
+
+    // Ano fixo no passado para não misturar dados de outros testes. Horários UTC
+    // cruzam a meia-noite e ainda pertencem ao dia anterior em São Paulo.
+    const year = 2020
+    const day = (n: number) => `${year}-12-${n}`
+    const eventTime = (n: number) => new Date(`${day(n + 1)}T01:30:00.000Z`)
+    await db.$transaction([
+      db.order.update({ where: { id: created.id }, data: { completedAt: eventTime(12) } }),
+      db.payment.update({ where: { id: first.body.data.id }, data: { paidAt: eventTime(11) } }),
+      db.payment.update({ where: { id: second.body.data.id }, data: { paidAt: eventTime(13) } }),
+    ])
+
+    const report = async (start: number, end: number, billed: string, received: string) => {
+      const result = await admin.agent
+        .get(`${api}/reports/financial`)
+        .query({ start: day(start), end: day(end) })
+        .expect(200)
+      expect(result.body.data.summary).toMatchObject({ billed, received })
+    }
+    try {
+      await report(11, 11, '0.00', '60.00')
+      await report(12, 12, '180.00', '0.00')
+      await report(13, 13, '0.00', '120.00')
+      await report(11, 13, '180.00', '180.00')
+    } finally {
+      await db.$transaction([
+        db.payment.deleteMany({ where: { orderId: created.id } }),
+        db.orderHistory.deleteMany({ where: { orderId: created.id } }),
+        db.orderItem.deleteMany({ where: { orderId: created.id } }),
+        db.order.delete({ where: { id: created.id } }),
+      ])
+    }
+  })
+})
