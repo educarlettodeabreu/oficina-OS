@@ -30,3 +30,4 @@ Exemplo: uma ordem de R$ 180 é concluída no dia 12, com R$ 60 recebidos no dia
 - A [integração contínua](../.github/workflows/ci.yml) aplica migrations no banco isolado, verifica lint, tipos e build, e roda as suítes.
 - O [Dockerfile](../Dockerfile) empacota web e API. A [entrada de produção](../infra/entrypoint.sh) aplica migrations antes de iniciar o Express. Depois de publicar, confirme `/health` e confira a tela de login e um fluxo autorizado.
 - Antes de importar dados reais, confirme a retenção do provedor, prepare uma cópia independente e ensaie a restauração numa base isolada. Nunca inclua chaves, senhas, dados de clientes ou arquivos `.env` no Git.
+- Consulte o [guia de operação piloto](operacao-piloto.md) para retenção, restauração e medições em homologação.
